@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>💎 Investment Projection Simulator</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    color: #fff;
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  header {
+    margin-top: 30px;
+    font-size: 2.2em;
+    font-weight: 600;
+    text-shadow: 0 0 15px rgba(255,255,255,0.3);
+  }
+  .container {
+    backdrop-filter: blur(12px);
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    padding: 25px;
+    margin-top: 30px;
+    width: 90%;
+    max-width: 1000px;
+    box-shadow: 0 0 25px rgba(0, 0, 0, 0.4);
+  }
+  label, input, select, button {
+    color: #fff;
+    font-size: 1.2em;
+  }
+  input, select {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin: 5px;
+  }
+  select option { color: #000; }
+  button {
+    background: linear-gradient(90deg, #00f5d4, #00bbf9);
+    border: none;
+    border-radius: 10px;
+    padding: 10px 16px;
+    cursor: pointer;
+    font-weight: 600;
+    margin: 5px;
+    transition: 0.3s;
+  }
+  button:hover {
+    background: linear-gradient(90deg, #00bbf9, #9b5de5);
+    transform: scale(1.05);
+  }
+  .scenario-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 15px;
+  }
+  .scenario-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 12px;
+    padding: 8px 12px;
+    transition: all 0.3s ease;
+    font-size: 1em;
+  }
+  .scenario-card:hover {
+    background: rgba(255,255,255,0.25);
+    box-shadow: 0 0 10px rgba(255,255,255,0.2);
+  }
+  .delete-btn {
+    color: #ff6b6b;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  canvas {
+    margin-top: 30px;
+    width: 100% !important;
+    height: 625px !important;
+  }
+  footer {
+    margin-top: 30px;
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(8px);
+    padding: 10px 20px;
+    border-radius: 15px;
+    text-align: center;
+    font-size: 0.9em;
+    color: rgba(255,255,255,0.7);
+  }
+  .input-group {
+    display: inline-flex;
+    align-items: center;
+    position: relative;
+  }
+  .input-group span {
+    position: absolute;
+    right: 12px;
+    color: #fff;
+    opacity: 0.7;
+  }
+  .insights {
+    margin-top: 25px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 16px;
+    padding: 20px;
+    line-height: 1.6em;
+  }
+  .insights h3 {
+    margin-top: 0;
+    color: #00f5d4;
+  }
+</style>
+</head>
+<body>
+<header>💎 Investment Projection Simulator</header>
+<div class="container">
+  <div>
+    <label>Scenario Name:</label>
+    <input type="text" id="name" placeholder="e.g. My Portfolio" />
+    <label>Annual Return:</label>
+    <div class="input-group">
+      <input type="number" id="rate" placeholder="e.g. 7" step="0.1" />
+      <span>%</span>
+    </div>
+    <label>Color:</label>
+    <input type="color" id="color" value="#00f5d4" />
+    <label>Compounding:</label>
+    <select id="compound">
+      <option value="12" style="color:#000">Monthly</option>
+      <option value="1" style="color:#000">Annually</option>
+    </select>
+    <button id="add">Add Scenario</button>
+  </div>
+  <div>
+    <label>Start Amount ($):</label>
+    <input type="number" id="start" value="1000" />
+    <label>Years:</label>
+    <input type="number" id="years" value="10" />
+    <label>Inflation (%):</label>
+    <input type="number" id="inflation" value="2" />
+    <label>Tax (%):</label>
+    <input type="number" id="tax" value="15" />
+    <button id="draw">Draw Projections</button>
+  </div>
+  <div class="scenario-list" id="scenarioList"></div>
+  <canvas id="chart"></canvas>
+  <div class="insights">
+    <h3>💬 Scenario Insights</h3>
+    <p><strong>Balanced 7%:</strong> A well-diversified portfolio that steadily compounds over time. Even after inflation and taxes, it keeps growing due to the power of compounding returns.</p>
+    <p><strong>Savings 1.5%:</strong> A safe but slow-growing option. Inflation tends to erode purchasing power faster than the account grows, leading to lower real returns over time.</p>
+    <p><strong>Cash 0%:</strong> The simplest and safest option — but inflation eats away its real value each year, making it a poor long-term store of wealth.</p>
+  </div>
+</div>
+<footer>⚠️ This is not financial advice. For educational purposes only.</footer>
+
+<script>
+  const ctx = document.getElementById('chart');
+  let scenarios = [
+    { name: 'Balanced 7%', rate: 7, color: '#00f5d4', compound: 12 },
+    { name: 'Savings 1.5%', rate: 1.5, color: '#9b5de5', compound: 12 },
+    { name: 'Cash 0%', rate: 0, color: '#f15bb5', compound: 12 }
+  ];
+
+  let chart;
+  const updateList = () => {
+    const list = document.getElementById('scenarioList');
+    list.innerHTML = '';
+    scenarios.forEach((s, i) => {
+      const card = document.createElement('div');
+      card.className = 'scenario-card';
+      card.innerHTML = `<span style="width:14px;height:14px;background:${s.color};border-radius:50%;display:inline-block;"></span>
+      <strong>${s.name}</strong> (${s.rate}% p.a.)
+      <span class='delete-btn' onclick='deleteScenario(${i})'>❌</span>`;
+      list.appendChild(card);
+    });
+  };
+
+  const compoundGrowth = (start, rate, years, n, inflation, tax) => {
+    const monthlyRate = rate / 100 / n;
+    const data = [];
+    for (let year = 0; year <= years; year++) {
+      const nominal = start * Math.pow(1 + monthlyRate, n * year);
+      const afterTax = nominal * (1 - tax / 100);
+      const realValue = afterTax / Math.pow(1 + inflation / 100, year);
+      data.push(realValue);
+    }
+    return data;
+  };
+
+  const drawChart = () => {
+    const start = parseFloat(document.getElementById('start').value);
+    const years = parseInt(document.getElementById('years').value);
+    const inflation = parseFloat(document.getElementById('inflation').value);
+    const tax = parseFloat(document.getElementById('tax').value);
+    const labels = Array.from({ length: years + 1 }, (_, i) => `Year ${i}`);
+    const datasets = scenarios.map(s => ({
+      label: `${s.name} (${s.rate}%)`,
+      data: compoundGrowth(start, s.rate, years, s.compound, inflation, tax),
+      borderColor: s.color,
+      backgroundColor: s.color + '33',
+      fill: false,
+      tension: 0.2,
+    }));
+
+    if (chart) chart.destroy();
+    chart = new Chart(ctx, {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: { color: '#fff', boxWidth: 14, font: { size: 14 } },
+          },
+          tooltip: {
+            titleFont: { size: 14 },
+            bodyFont: { size: 14 }
+          }
+        },
+        scales: {
+          x: {
+            ticks: {
+              color: '#fff',
+              font: { size: 16 },
+              maxTicksLimit: 6
+            },
+            grid: { color: 'rgba(255,255,255,0.1)' }
+          },
+          y: {
+            ticks: {
+              color: '#fff',
+              font: { size: 16 },
+              maxTicksLimit: 6
+            },
+            grid: { color: 'rgba(255,255,255,0.1)' }
+          },
+        },
+      },
+    });
+  };
+
+  const deleteScenario = (i) => {
+    scenarios.splice(i, 1);
+    updateList();
+    drawChart();
+  };
+
+  document.getElementById('add').onclick = () => {
+    const name = document.getElementById('name').value || 'Custom';
+    const rate = parseFloat(document.getElementById('rate').value);
+    const color = document.getElementById('color').value;
+    const compound = parseInt(document.getElementById('compound').value);
+    if (!isNaN(rate)) {
+      scenarios.push({ name, rate, color, compound });
+      updateList();
+      drawChart();
+    }
+  };
+  document.getElementById('draw').onclick = drawChart;
+
+  updateList();
+  drawChart();
+</script>
+</body>
+</html>
